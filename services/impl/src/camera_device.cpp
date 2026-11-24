@@ -205,13 +205,8 @@ static int32_t CameraCreateVideoEnc(FrameConfig &fc,
     param[paramIndex].size = sizeof(PicSize);
     paramIndex++;
 #else
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     uint32_t width = stream.width;
     uint32_t height = stream.height;
-#else
-    uint32_t width = g_surface->GetWidth();
-    uint32_t height = g_surface->GetHeight();
-#endif
 
     MEDIA_DEBUG_LOG("width=%d", width);
     param[paramIndex].key = KEY_VIDEO_WIDTH;
@@ -491,52 +486,29 @@ static ImageFormat Convert2HalImageFormat(uint32_t format)
 
 static void CancelSurfaceBuf(Surface *surface, Surface *gSurf, SurfaceBuffer *surfaceBuf)
 {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
-    (void)gSurf;
     surface->CancelBuffer(surfaceBuf);
-#else
-    (void)surface;
-    gSurf->CancelBuffer(surfaceBuf);
-#endif
 }
 
 static int32_t FlushSurfaceBuf(Surface *surface, Surface *gSurf, SurfaceBuffer *surfaceBuf, uint32_t size)
 {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     surfaceBuf->SetSize(surface->GetSize() - size);
     if (surface->FlushBuffer(surfaceBuf) != 0) {
         MEDIA_ERR_LOG("Flush surface failed.");
         surface->CancelBuffer(surfaceBuf);
         return MEDIA_ERR;
     }
-#else
-    surfaceBuf->SetSize(gSurf->GetSize() - size);
-    if (gSurf->FlushBuffer(surfaceBuf) != 0) {
-        MEDIA_ERR_LOG("Flush surface failed.");
-        gSurf->CancelBuffer(surfaceBuf);
-        return MEDIA_ERR;
-    }
-#endif
     return MEDIA_OK;
 }
 
 #ifdef MEDIA_INTERFACE_V1_0
 static int32_t ProcessSurfaceBuffer(Surface *surface, Surface *gSurf, OutputInfo *buffer)
 {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     SurfaceBuffer *surfaceBuf = surface->RequestBuffer();
-#else
-    SurfaceBuffer *surfaceBuf = gSurf->RequestBuffer();
-#endif
     if (surfaceBuf == nullptr) {
         MEDIA_ERR_LOG("No available buffer in surface.");
         return MEDIA_ERR;
     }
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     uint32_t size = surface->GetSize();
-#else
-    uint32_t size = gSurf->GetSize();
-#endif
     void *buf = surfaceBuf->GetVirAddr();
     if (buf == nullptr) {
         MEDIA_ERR_LOG("Invalid buffer address.");
@@ -588,21 +560,12 @@ int32_t RecordAssistant::OnVencBufferAvailble(UINTPTR hComponent, UINTPTR dataIn
 #else
 static int32_t SurfaceSetSize(SurfaceBuffer* surfaceBuf, Surface* surface, uint32_t size)
 {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     surfaceBuf->SetSize(surface->GetSize() - size);
     if (surface->FlushBuffer(surfaceBuf) != 0) {
-        MEDIA_ERR_LOG("Flush g_surface failed.");
+        MEDIA_ERR_LOG("Flush surface failed.");
         surface->CancelBuffer(surfaceBuf);
         return -1;
     }
-#else
-    surfaceBuf->SetSize(g_surface->GetSize() - size);
-    if (g_surface->FlushBuffer(surfaceBuf) != 0) {
-        MEDIA_ERR_LOG("Flush surface failed.");
-        g_surface->CancelBuffer(surfaceBuf);
-        return -1;
-    }
-#endif
     return 0;
 }
 
@@ -617,20 +580,12 @@ int32_t RecordAssistant::OnVencBufferAvailble(UINTPTR userData, CodecBuffer* out
     }
     int32_t ret = -1;
     for (auto &surface : *surfaceList) {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
         SurfaceBuffer *surfaceBuf = surface->RequestBuffer();
-#else
-        SurfaceBuffer *surfaceBuf = g_surface->RequestBuffer();
-#endif
         if (surfaceBuf == nullptr) {
             MEDIA_ERR_LOG("No available buffer in surface.");
             break;
         }
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
         uint32_t size = surface->GetSize();
-#else
-        uint32_t size = g_surface->GetSize();
-#endif
         void *buf = surfaceBuf->GetVirAddr();
         if (buf == nullptr) {
             MEDIA_ERR_LOG("Invalid buffer address.");
@@ -639,11 +594,7 @@ int32_t RecordAssistant::OnVencBufferAvailble(UINTPTR userData, CodecBuffer* out
         ret = CopyCodecOutput((uint8_t*)buf, &size, outBuf);
         if (ret != MEDIA_OK) {
             MEDIA_ERR_LOG("No available outBuf in surface.");
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
             surface->CancelBuffer(surfaceBuf);
-#else
-            g_surface->CancelBuffer(surfaceBuf);
-#endif
             break;
         }
         surfaceBuf->SetInt32(KEY_IS_SYNC_FRAME, (((outBuf->flag & STREAM_FLAG_KEYFRAME) == 0) ? 0 : 1));
@@ -686,11 +637,7 @@ void RecordAssistant::ClearFrameConfig()
 
 static int32_t SetupVideoEncoderCallback(RecordAssistant *recAsst, CODEC_HANDLETYPE codecHdl, Surface *surface)
 {
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     list<Surface*> conList({surface});
-#else
-    list<Surface*> conList({g_surface});
-#endif
 #ifdef MEDIA_INTERFACE_V1_0
     int32_t ret = CodecSetCallback(codecHdl, &recAsst->recordCodecCb_, reinterpret_cast<UINTPTR>(recAsst));
     if (ret != 0) {
@@ -715,11 +662,7 @@ static int32_t AddVideoEncoder(RecordAssistant *recAsst, FrameConfig &fc, Surfac
 {
     CODEC_HANDLETYPE codecHdl = nullptr;
     StreamAttr stream = {};
-#if (!defined(__LINUX__)) || (defined(ENABLE_PASSTHROUGH_MODE))
     StreamAttrInitialize(&stream, surface, STREAM_VIDEO, fc);
-#else
-    StreamAttrInitialize(&stream, g_surface, STREAM_VIDEO, fc);
-#endif
 #ifdef MEDIA_INTERFACE_V1_0
     int32_t ret = recAsst->halCameraDev_->HalCameraStreamCreate(recAsst->cameraId_.c_str(), &stream, streamId);
 #else
