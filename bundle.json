@@ -18,8 +18,8 @@
             "mini",
             "small"
         ],
-        "rom": "",
-        "ram": "",
+        "rom": "~154KB",
+        "ram": "~6KB",
         "deps": {
             "components": [
                 "hilog_lite",
