@@ -17,7 +17,7 @@ Camera\_Lite组件面向mini与small系统提供相机能力，包括相机的�
 - **双通路实现**：`frameworks`提供`binder`与`passthrough`两种客户端，前者跨进程调用、后者同进程直连，由编译开关`enable_media_passthrough_mode`选择；开启时定义`ENABLE_PASSTHROUGH_MODE`，并编入`services/impl`的相机设备与服务实现。
 - **服务实现层**：`services/impl`实现相机设备管理与相机服务（含流启停、编码回调），`services/server`负责服务注册与进程入口；跨进程时客户端经samgr与IPC访问服务端。
 - **HAL适配**：通过`MEDIA_INTERFACE_V1_0`宏同时兼容新版`HalCameraManager`对象接口与旧版`hdi_camera`的C接口；相机能力集（分辨率、格式范围、AF/AE模式）在运行时向HAL查询，不写死在代码中。
-- **板级适配**：`frameworks/BUILD.gn`按`board_name`分支配置依赖与链接参数，覆盖`hispark_taurus`、`hispark_aries`、`hispark_aiflylite`、`hispark_aifly`；aries与AiFly系列额外依赖`hdi_camera`、`hdi_virtual_camera`，AiFly系列再链接`-lcodec`、`-ldisplay_layer`。
+- **板级适配**：`frameworks/BUILD.gn`按`board_name`分支配置依赖与链接参数，可按目标板选择性引入虚拟相机`hdi`及编解码、显示层依赖，未做特殊配置的板型只链接基础相机`hdi`。
 - **测试入口**：`test/unittest/camera_lite_test.cpp`提供单元用例，覆盖预览、配置、抓拍等基础链路验证。
 
 **图 1**  媒体子系统架构（蓝色虚线框是camera\_lite）<a name="fig4655174610594"></a>  
