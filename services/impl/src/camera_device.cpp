@@ -589,6 +589,7 @@ int32_t RecordAssistant::OnVencBufferAvailble(UINTPTR userData, CodecBuffer* out
         void *buf = surfaceBuf->GetVirAddr();
         if (buf == nullptr) {
             MEDIA_ERR_LOG("Invalid buffer address.");
+            surface->CancelBuffer(surfaceBuf);
             break;
         }
         ret = CopyCodecOutput((uint8_t*)buf, &size, outBuf);
@@ -1075,15 +1076,18 @@ int32_t CaptureAssistant::Start(uint32_t streamId)
         void *buf = surfaceBuf->GetVirAddr();
         if (buf == nullptr) {
             MEDIA_ERR_LOG("Invalid buffer address.");
+            capSurface_->CancelBuffer(surfaceBuf);
             break;
         }
         if (CopyCodecOutput((uint8_t*)buf, &size, outInfo) != MEDIA_OK) {
             MEDIA_ERR_LOG("No available buffer in capSurface_.");
+            capSurface_->CancelBuffer(surfaceBuf);
             break;
         }
         surfaceBuf->SetSize(capSurface_->GetSize() - size);
         if (capSurface_->FlushBuffer(surfaceBuf) != 0) {
             MEDIA_ERR_LOG("Flush surface buffer failed.");
+            capSurface_->CancelBuffer(surfaceBuf);
             break;
         }
     } while (0);
@@ -1283,6 +1287,7 @@ int32_t CallbackH264Assistant::OnVencBufferAvailble(UINTPTR hComponent, UINTPTR 
         void *buf = surfaceBuf->GetVirAddr();
         if (buf == nullptr) {
             MEDIA_ERR_LOG("Invalid buffer address.");
+            surface->CancelBuffer(surfaceBuf);
             break;
         }
         ret = CopyCodecOutput(buf, &size, buffer);
@@ -1327,6 +1332,7 @@ int32_t CallbackH264Assistant::OnVencBufferAvailble(UINTPTR userData, CodecBuffe
         void *buf = surfaceBuf->GetVirAddr();
         if (buf == nullptr) {
             MEDIA_ERR_LOG("Invalid buffer address.");
+            surface->CancelBuffer(surfaceBuf);
             break;
         }
         ret = CopyCodecOutput((uint8_t*)buf, &size, outBuf);
