@@ -168,7 +168,7 @@ static int32_t CameraCreateVideoEnc(FrameConfig &fc,
     VenCodeRcMode rcMode = VENCOD_RC_CBR;
     VenCodeGopMode gopMode = VENCOD_GOPMODE_NORMALP;
 #else
-    VideoCodecRcMode rcMode = VID_CODEC_RC_CBR;
+    VideoCodecRcMode rcMode = VID_CODEC_RC_VBR;
     VideoCodecGopMode gopMode = VID_CODEC_GOPMODE_NORMALP;
 #endif
     param[paramIndex].key = KEY_VIDEO_RC_MODE;
